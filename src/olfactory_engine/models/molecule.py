@@ -1,0 +1,422 @@
+"""
+Molecule definition, physical chemistry properties, and reference database.
+"""
+
+from dataclasses import dataclass
+from typing import List, Optional, Dict
+import math
+
+GAS_CONSTANT_R = 8.314462618  # J / (mol * K)
+T_REF_25C_KELVIN = 298.15     # 25 C in Kelvin
+
+
+@dataclass(frozen=True)
+class Molecule:
+    name: str
+    cas_number: str
+    molecular_weight: float          # g/mol
+    vapor_pressure_25c: float        # mmHg at 25 C
+    delta_h_vap: float               # Enthalpy of vaporization in J/mol
+    odor_threshold_ppb: float        # Odor detection threshold in parts per billion
+    olfactory_notes: List[str]       # Perceptual descriptors
+    chemical_class: str              # Functional group / family
+    trigeminal_active: bool = False  # Activates TRPA1 / TRPV1 trigeminal receptors
+    ifra_limit_percent: Optional[float] = None  # Maximum concentration allowed by IFRA (Cat 4)
+
+    def vapor_pressure_at_temp(self, temp_celsius: float) -> float:
+        """
+        Computes vapor pressure in mmHg at target temperature using the Clausius-Clapeyron equation:
+        P(T2) = P(T1) * exp( - (Delta_H_vap / R) * (1/T2 - 1/T1) )
+        """
+        t_target_kelvin = temp_celsius + 273.15
+        if t_target_kelvin <= 0:
+            raise ValueError('Temperature must be above absolute zero (-273.15 C).')
+        
+        exponent = -(self.delta_h_vap / GAS_CONSTANT_R) * (
+            (1.0 / t_target_kelvin) - (1.0 / T_REF_25C_KELVIN)
+        )
+        return self.vapor_pressure_25c * math.exp(exponent)
+
+
+# Canonical Aromachemical Database
+MOLECULE_DATABASE: Dict[str, Molecule] = {
+    'methyl_benzoate': Molecule(
+        name='Methyl Benzoate',
+        cas_number='93-58-3',
+        molecular_weight=136.15,
+        vapor_pressure_25c=0.3800,
+        delta_h_vap=46800.0,
+        odor_threshold_ppb=12.0,
+        olfactory_notes=['sweet', 'pungent', 'wintergreen', 'phenolic', 'solvent', 'almond'],
+        chemical_class='Aromatic Ester',
+        trigeminal_active=True,
+        ifra_limit_percent=2.50,
+    ),
+    'raspberry_ketone': Molecule(
+        name='Raspberry Ketone',
+        cas_number='5471-51-2',
+        molecular_weight=164.20,
+        vapor_pressure_25c=0.0001,
+        delta_h_vap=62400.0,
+        odor_threshold_ppb=1.5,
+        olfactory_notes=['raspberry', 'jammy', 'sweet', 'fruity', 'berry'],
+        chemical_class='Phenolic Ketone',
+        trigeminal_active=False,
+        ifra_limit_percent=5.00,
+    ),
+    'safraleine': Molecule(
+        name='Safraleine',
+        cas_number='141773-73-1',
+        molecular_weight=166.26,
+        vapor_pressure_25c=0.0200,
+        delta_h_vap=53200.0,
+        odor_threshold_ppb=3.0,
+        olfactory_notes=['saffron', 'leather', 'tobacco', 'medicinal', 'iodine', 'phenolic'],
+        chemical_class='Phenolic Ether',
+        trigeminal_active=True,
+        ifra_limit_percent=1.00,
+    ),
+    'isobutyl_quinoline': Molecule(
+        name='Isobutyl Quinoline',
+        cas_number='65442-31-1',
+        molecular_weight=185.27,
+        vapor_pressure_25c=0.0040,
+        delta_h_vap=58100.0,
+        odor_threshold_ppb=0.8,
+        olfactory_notes=['leather', 'ash', 'earthy', 'rubber', 'quinoline', 'mossy'],
+        chemical_class='Heterocyclic Amine',
+        trigeminal_active=True,
+        ifra_limit_percent=0.50,
+    ),
+    'thymol': Molecule(
+        name='Thymol',
+        cas_number='89-83-8',
+        molecular_weight=150.22,
+        vapor_pressure_25c=0.0400,
+        delta_h_vap=51600.0,
+        odor_threshold_ppb=8.0,
+        olfactory_notes=['thyme', 'herbal', 'medicinal', 'caustic', 'phenolic'],
+        chemical_class='Monoterpene Phenol',
+        trigeminal_active=True,
+        ifra_limit_percent=1.20,
+    ),
+    'methyl_heptine_carbonate': Molecule(
+        name='Methyl Heptine Carbonate',
+        cas_number='111-12-6',
+        molecular_weight=154.21,
+        vapor_pressure_25c=0.1800,
+        delta_h_vap=49500.0,
+        odor_threshold_ppb=0.2,
+        olfactory_notes=['violet leaf', 'gasoline', 'metallic', 'green', 'cucumber', 'pungent'],
+        chemical_class='Alkyne Ester',
+        trigeminal_active=True,
+        ifra_limit_percent=0.01,
+    ),
+    'methyl_octine_carbonate': Molecule(
+        name='Methyl Octine Carbonate',
+        cas_number='111-80-8',
+        molecular_weight=168.23,
+        vapor_pressure_25c=0.0800,
+        delta_h_vap=52100.0,
+        odor_threshold_ppb=0.1,
+        olfactory_notes=['violet leaf', 'gasoline', 'sharp green', 'raw petroleum'],
+        chemical_class='Alkyne Ester',
+        trigeminal_active=True,
+        ifra_limit_percent=0.00,
+    ),
+    'neofolione': Molecule(
+        name='Neofolione',
+        cas_number='111-79-5',
+        molecular_weight=170.25,
+        vapor_pressure_25c=0.0500,
+        delta_h_vap=51800.0,
+        odor_threshold_ppb=0.5,
+        olfactory_notes=['violet leaf', 'fresh cucumber', 'watery green'],
+        chemical_class='Alkenyl Ester',
+        trigeminal_active=False,
+        ifra_limit_percent=1.00,
+    ),
+    'iso_e_super': Molecule(
+        name='Iso E Super',
+        cas_number='54464-57-2',
+        molecular_weight=234.38,
+        vapor_pressure_25c=0.0018,
+        delta_h_vap=61200.0,
+        odor_threshold_ppb=5.0,
+        olfactory_notes=['cedarwood', 'ambergris', 'velvet', 'diffusive', 'dry wood'],
+        chemical_class='Octahydronaphthalene',
+        trigeminal_active=False,
+        ifra_limit_percent=21.40,
+    ),
+    'evernyl': Molecule(
+        name='Evernyl',
+        cas_number='4707-47-5',
+        molecular_weight=196.20,
+        vapor_pressure_25c=0.0003,
+        delta_h_vap=64500.0,
+        odor_threshold_ppb=1.0,
+        olfactory_notes=['oakmoss', 'phenolic', 'chlorinated', 'dental', 'sterile', 'earthy'],
+        chemical_class='Phenolic Ester',
+        trigeminal_active=False,
+        ifra_limit_percent=2.00,
+    ),
+    'ethyl_maltol': Molecule(
+        name='Ethyl Maltol',
+        cas_number='4940-11-8',
+        molecular_weight=140.14,
+        vapor_pressure_25c=0.0025,
+        delta_h_vap=59000.0,
+        odor_threshold_ppb=0.5,
+        olfactory_notes=['cotton candy', 'spun sugar', 'burnt caramel', 'sweet', 'syrupy'],
+        chemical_class='Pyranone',
+        trigeminal_active=False,
+        ifra_limit_percent=5.00,
+    ),
+    'ambroxan': Molecule(
+        name='Ambroxan',
+        cas_number='6790-58-5',
+        molecular_weight=236.39,
+        vapor_pressure_25c=0.0005,
+        delta_h_vap=63800.0,
+        odor_threshold_ppb=0.2,
+        olfactory_notes=['ambergris', 'mineral', 'salty', 'warm skin', 'clean wood'],
+        chemical_class='Tetranorlabdane Oxide',
+        trigeminal_active=False,
+        ifra_limit_percent=10.00,
+    ),
+    'citral': Molecule(
+        name='Citral',
+        cas_number='5392-40-5',
+        molecular_weight=152.23,
+        vapor_pressure_25c=0.2000,
+        delta_h_vap=49100.0,
+        odor_threshold_ppb=5.0,
+        olfactory_notes=['lemon', 'lemongrass', 'pungent', 'citronella', 'sharp citrus'],
+        chemical_class='Monoterpene Aldehyde',
+        trigeminal_active=False,
+        ifra_limit_percent=0.60,
+    ),
+    'limonene': Molecule(
+        name='Limonene',
+        cas_number='5989-27-5',
+        molecular_weight=136.24,
+        vapor_pressure_25c=1.5000,
+        delta_h_vap=41200.0,
+        odor_threshold_ppb=10.0,
+        olfactory_notes=['orange peel', 'citrus', 'terpenic', 'zesty', 'fresh'],
+        chemical_class='Monoterpene Hydrocarbon',
+        trigeminal_active=False,
+        ifra_limit_percent=None,
+    ),
+    'geraniol': Molecule(
+        name='Geraniol',
+        cas_number='106-24-1',
+        molecular_weight=154.25,
+        vapor_pressure_25c=0.0300,
+        delta_h_vap=54800.0,
+        odor_threshold_ppb=4.0,
+        olfactory_notes=['rose', 'geranium', 'citronella', 'herbal', 'waxy floral'],
+        chemical_class='Monoterpene Alcohol',
+        trigeminal_active=False,
+        ifra_limit_percent=4.30,
+    ),
+    'citronellol': Molecule(
+        name='Citronellol',
+        cas_number='106-22-9',
+        molecular_weight=156.27,
+        vapor_pressure_25c=0.0200,
+        delta_h_vap=55200.0,
+        odor_threshold_ppb=6.0,
+        olfactory_notes=['rose', 'citronella', 'green floral', 'clean citrus'],
+        chemical_class='Monoterpene Alcohol',
+        trigeminal_active=False,
+        ifra_limit_percent=13.30,
+    ),
+    'camphor': Molecule(
+        name='Camphor',
+        cas_number='76-22-2',
+        molecular_weight=152.23,
+        vapor_pressure_25c=0.6500,
+        delta_h_vap=47200.0,
+        odor_threshold_ppb=15.0,
+        olfactory_notes=['mothball', 'medicinal', 'cooling', 'herbal', 'camphoric'],
+        chemical_class='Bicyclic Monoterpene Ketone',
+        trigeminal_active=True,
+        ifra_limit_percent=3.00,
+    ),
+    'ethyl_butyrate': Molecule(
+        name='Ethyl Butyrate',
+        cas_number='105-54-4',
+        molecular_weight=116.16,
+        vapor_pressure_25c=12.800,
+        delta_h_vap=39200.0,
+        odor_threshold_ppb=1.0,
+        olfactory_notes=['tutti frutti', 'pineapple', 'fruit punch', 'candy', 'sweet'],
+        chemical_class='Aliphatic Ester',
+        trigeminal_active=False,
+        ifra_limit_percent=None,
+    ),
+    'hexyl_acetate': Molecule(
+        name='Hexyl Acetate',
+        cas_number='142-92-7',
+        molecular_weight=144.21,
+        vapor_pressure_25c=1.4000,
+        delta_h_vap=44100.0,
+        odor_threshold_ppb=3.0,
+        olfactory_notes=['pear', 'apple', 'sweet fruit', 'shampoo', 'green fruit'],
+        chemical_class='Aliphatic Ester',
+        trigeminal_active=False,
+        ifra_limit_percent=None,
+    ),
+    'benzyl_acetate': Molecule(
+        name='Benzyl Acetate',
+        cas_number='140-11-4',
+        molecular_weight=150.17,
+        vapor_pressure_25c=0.1700,
+        delta_h_vap=49800.0,
+        odor_threshold_ppb=4.0,
+        olfactory_notes=['jasmine', 'solvent', 'sweet floral', 'nail polish', 'banana'],
+        chemical_class='Aromatic Ester',
+        trigeminal_active=False,
+        ifra_limit_percent=4.00,
+    ),
+    'galaxolide': Molecule(
+        name='Galaxolide',
+        cas_number='1222-05-5',
+        molecular_weight=258.40,
+        vapor_pressure_25c=0.00007,
+        delta_h_vap=67500.0,
+        odor_threshold_ppb=1.2,
+        olfactory_notes=['clean musk', 'laundry', 'sweet musk', 'hollow base'],
+        chemical_class='Polycyclic Musk',
+        trigeminal_active=False,
+        ifra_limit_percent=15.00,
+    ),
+    'ethylene_brassylate': Molecule(
+        name='Ethylene Brassylate',
+        cas_number='105-95-3',
+        molecular_weight=270.36,
+        vapor_pressure_25c=0.00003,
+        delta_h_vap=69800.0,
+        odor_threshold_ppb=2.0,
+        olfactory_notes=['sweet musk', 'powdery', 'vanilla nuance', 'clean linen'],
+        chemical_class='Macrocyclic Musk',
+        trigeminal_active=False,
+        ifra_limit_percent=20.00,
+    ),
+    'cashmeran': Molecule(
+        name='Cashmeran',
+        cas_number='33704-61-9',
+        molecular_weight=206.32,
+        vapor_pressure_25c=0.0120,
+        delta_h_vap=54100.0,
+        odor_threshold_ppb=2.5,
+        olfactory_notes=['musky', 'spicy', 'woody', 'velvet', 'concrete'],
+        chemical_class='Alicyclic Ketone',
+        trigeminal_active=False,
+        ifra_limit_percent=3.80,
+    ),
+    'alpha_pinene': Molecule(
+        name='Alpha-Pinene',
+        cas_number='80-56-8',
+        molecular_weight=136.23,
+        vapor_pressure_25c=4.7000,
+        delta_h_vap=40500.0,
+        odor_threshold_ppb=6.0,
+        olfactory_notes=['pine', 'terpenic', 'cypress', 'sharp', 'resinous'],
+        chemical_class='Bicyclic Monoterpene',
+        trigeminal_active=True,
+        ifra_limit_percent=None,
+    ),
+    'linalool': Molecule(
+        name='Linalool',
+        cas_number='78-70-6',
+        molecular_weight=154.25,
+        vapor_pressure_25c=0.1600,
+        delta_h_vap=50200.0,
+        odor_threshold_ppb=3.5,
+        olfactory_notes=['citrus floral', 'bergamot', 'earl grey', 'lavender'],
+        chemical_class='Terpene Alcohol',
+        trigeminal_active=False,
+        ifra_limit_percent=None,
+    ),
+    'cedrol': Molecule(
+        name='Cedrol',
+        cas_number='77-53-2',
+        molecular_weight=222.37,
+        vapor_pressure_25c=0.0004,
+        delta_h_vap=65200.0,
+        odor_threshold_ppb=4.0,
+        olfactory_notes=['cedarwood', 'dry wood', 'pencil shavings', 'ambery'],
+        chemical_class='Sesquiterpene Alcohol',
+        trigeminal_active=False,
+        ifra_limit_percent=None,
+    ),
+}
+
+MOLECULE_ALIASES: Dict[str, str] = {
+    'methyl benzoate': 'methyl_benzoate',
+    'oil of niobe': 'methyl_benzoate',
+    'raspberry ketone': 'raspberry_ketone',
+    'frambinone': 'raspberry_ketone',
+    'safraleine': 'safraleine',
+    'safranal': 'safraleine',
+    'saffron': 'safraleine',
+    'isobutyl quinoline': 'isobutyl_quinoline',
+    'ibq': 'isobutyl_quinoline',
+    'pyralone': 'isobutyl_quinoline',
+    '2-isobutylquinoline': 'isobutyl_quinoline',
+    'thymol': 'thymol',
+    'thyme': 'thymol',
+    'thyme oil': 'thymol',
+    'methyl heptine carbonate': 'methyl_heptine_carbonate',
+    'mhc': 'methyl_heptine_carbonate',
+    'folione': 'methyl_heptine_carbonate',
+    'methyl octine carbonate': 'methyl_octine_carbonate',
+    'moc': 'methyl_octine_carbonate',
+    'neofolione': 'neofolione',
+    'iso e super': 'iso_e_super',
+    'ies': 'iso_e_super',
+    'otne': 'iso_e_super',
+    'tetramethyl acetyloctahydronaphthalenes': 'iso_e_super',
+    'evernyl': 'evernyl',
+    'veramoss': 'evernyl',
+    'methyl atrarate': 'evernyl',
+    'oakmoss': 'evernyl',
+    'ethyl maltol': 'ethyl_maltol',
+    'veltol plus': 'ethyl_maltol',
+    'cotton candy': 'ethyl_maltol',
+    'ambroxan': 'ambroxan',
+    'ambrox': 'ambroxan',
+    'cetalox': 'ambroxan',
+    'citral': 'citral',
+    'lemongrass': 'citral',
+    'limonene': 'limonene',
+    'd-limonene': 'limonene',
+    'geraniol': 'geraniol',
+    'citronellol': 'citronellol',
+    'camphor': 'camphor',
+    'ethyl butyrate': 'ethyl_butyrate',
+    'hexyl acetate': 'hexyl_acetate',
+    'benzyl acetate': 'benzyl_acetate',
+    'galaxolide': 'galaxolide',
+    'ethylene brassylate': 'ethylene_brassylate',
+    'cashmeran': 'cashmeran',
+    'alpha-pinene': 'alpha_pinene',
+    'pinene': 'alpha_pinene',
+    'cypress': 'alpha_pinene',
+    'linalool': 'linalool',
+    'cedrol': 'cedrol',
+    'cedarwood': 'cedrol',
+}
+
+
+def resolve_molecule(key: str) -> Optional[Molecule]:
+    normalized = key.strip().lower().replace('-', '_').replace(' ', '_')
+    if normalized in MOLECULE_DATABASE:
+        return MOLECULE_DATABASE[normalized]
+    raw_clean = key.strip().lower()
+    if raw_clean in MOLECULE_ALIASES:
+        canonical_key = MOLECULE_ALIASES[raw_clean]
+        return MOLECULE_DATABASE.get(canonical_key)
+    return None

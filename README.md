@@ -23,7 +23,7 @@ It models:
 ## Project Structure
 
 ```
-olfactory_headspace_engine_2026/
+olfactory-headspace-engine/
 ├── pyproject.toml                         # Modern PEP 517/518 build configuration
 ├── README.md                              # Technical architectural documentation
 ├── examples/
